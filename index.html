@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudeTrack // Premium Attendance Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">
+                    <i data-lucide="graduation-cap" class="logo-icon"></i>
+                </div>
+                <span class="brand-name">StudeTrack</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" id="nav-dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-subjects">
+                    <i data-lucide="book-open"></i>
+                    <span>Subjects</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-logs">
+                    <i data-lucide="history"></i>
+                    <span>Attendance Logs</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-analytics">
+                    <i data-lucide="line-chart"></i>
+                    <span>Analytics</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="theme-toggle" id="theme-toggle" title="Toggle Theme">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                    <i data-lucide="moon" class="moon-icon"></i>
+                    <span>Dark Mode</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="app-header">
+                <div class="header-title-area">
+                    <h1 class="header-title">Welcome back, Student!</h1>
+                    <p class="header-subtitle">Here is your attendance overview at a glance.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-primary" id="btn-add-subject-header">
+                        <i data-lucide="plus"></i>
+                        <span>Add Subject</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="content-view active-view">
+                <!-- Stats Row -->
+                <div class="stats-grid">
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon-wrapper p-accent-blue">
+                            <i data-lucide="percent" class="stat-icon"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Overall Attendance</span>
+                            <span class="stat-value" id="stat-overall-pct">0%</span>
+                        </div>
+                        <div class="stat-progress-ring">
+                            <svg class="progress-ring-svg" width="60" height="60">
+                                <circle class="progress-ring-bg" stroke="rgba(255,255,255,0.06)" stroke-width="4" fill="transparent" r="24" cx="30" cy="30"/>
+                                <circle class="progress-ring-bar" id="ring-overall" stroke="var(--accent-blue)" stroke-width="4" fill="transparent" r="24" cx="30" cy="30"/>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon-wrapper p-accent-green">
+                            <i data-lucide="check-circle" class="stat-icon"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Classes Attended</span>
+                            <span class="stat-value" id="stat-total-present">0</span>
+                        </div>
+                        <span class="stat-subtext">Across all subjects</span>
+                    </div>
+
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon-wrapper p-accent-red">
+                            <i data-lucide="x-circle" class="stat-icon"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Classes Missed</span>
+                            <span class="stat-value" id="stat-total-absent">0</span>
+                        </div>
+                        <span class="stat-subtext" id="stat-total-conducted">Total classes: 0</span>
+                    </div>
+
+                    <div class="stat-card glass-card">
+                        <div class="stat-icon-wrapper p-accent-purple">
+                            <i data-lucide="award" class="stat-icon"></i>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Target Compliance</span>
+                            <span class="stat-value" id="stat-compliance-ratio">0/0</span>
+                        </div>
+                        <span class="stat-subtext">Subjects above target</span>
+                    </div>
+                </div>
+
+                <!-- Main Grid Section -->
+                <div class="dashboard-grid">
+                    <!-- Left: Subjects List -->
+                    <div class="dashboard-left">
+                        <div class="section-header">
+                            <h2 class="section-title">My Subjects</h2>
+                            <div class="section-actions">
+                                <span class="filter-label">Filter:</span>
+                                <select id="subject-filter" class="form-select select-sm">
+                                    <option value="all">All</option>
+                                    <option value="low">Below Target</option>
+                                    <option value="good">Above Target</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Subjects Grid -->
+                        <div class="subjects-grid" id="subjects-container">
+                            <!-- Dynamically populated subjects -->
+                            <div class="empty-state" id="subjects-empty-state">
+                                <div class="empty-icon-box">
+                                    <i data-lucide="book-marked" class="empty-icon"></i>
+                                </div>
+                                <h3>No Subjects Added Yet</h3>
+                                <p>Start tracking your attendance by adding your college courses.</p>
+                                <button class="btn btn-primary btn-sm" id="btn-add-subject-empty">
+                                    <i data-lucide="plus"></i>
+                                    <span>Add Your First Subject</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Quick Analytics & Recent Logs -->
+                    <div class="dashboard-right-pane">
+                        <!-- Chart Card -->
+                        <div class="glass-card panel-card chart-panel">
+                            <h3 class="panel-title">Subject Wise Analysis</h3>
+                            <div class="chart-container">
+                                <canvas id="dashboard-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Recent Logs Card -->
+                        <div class="glass-card panel-card log-panel">
+                            <div class="panel-header-row">
+                                <h3 class="panel-title">Recent Activity</h3>
+                                <a href="#" class="panel-link-action" id="link-view-all-logs">View All</a>
+                            </div>
+                            <div class="activity-log-list" id="recent-logs-container">
+                                <!-- Dynamic dynamic activity list -->
+                                <div class="empty-state-mini">
+                                    <i data-lucide="calendar"></i>
+                                    <span>No attendance logged yet.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject Details View -->
+            <div id="view-subjects" class="content-view">
+                <div class="view-header">
+                    <h2>Manage Subjects</h2>
+                    <button class="btn btn-primary btn-sm" id="btn-add-subject-view">
+                        <i data-lucide="plus"></i> Add Subject
+                    </button>
+                </div>
+                <div class="subjects-table-container glass-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Subject Name</th>
+                                <th>Present</th>
+                                <th>Absent</th>
+                                <th>Total Classes</th>
+                                <th>Target</th>
+                                <th>Current Attendance</th>
+                                <th>Status</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subjects-table-body">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Logs View -->
+            <div id="view-logs" class="content-view">
+                <div class="view-header">
+                    <h2>Attendance History Logs</h2>
+                    <button class="btn btn-outline btn-sm" id="btn-clear-all-logs">
+                        <i data-lucide="trash-2"></i> Clear History
+                    </button>
+                </div>
+                <div class="glass-card logs-table-card">
+                    <div class="table-filter-bar">
+                        <div class="search-input-wrapper">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="log-search-input" placeholder="Search by subject...">
+                        </div>
+                        <div class="filter-selects">
+                            <select id="log-status-filter" class="form-select">
+                                <option value="all">All Status</option>
+                                <option value="present">Present</option>
+                                <option value="absent">Absent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-scroll-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Subject</th>
+                                    <th>Status Added</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-table-body">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics View -->
+            <div id="view-analytics" class="content-view">
+                <div class="view-header">
+                    <h2>Detailed Analytics</h2>
+                </div>
+                <div class="analytics-grid">
+                    <div class="glass-card card-analytics-chart">
+                        <h3>Attendance Breakdown</h3>
+                        <div class="large-chart-container">
+                            <canvas id="large-analytics-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card card-analytics-summary">
+                        <h3>Attendance Insights</h3>
+                        <div class="insights-container" id="analytics-insights-container">
+                            <!-- Insights generated in js -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Subject Modal -->
+    <div class="modal-overlay" id="modal-subject">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-subject-title">Add New Subject</h3>
+                <button class="modal-close-btn" id="modal-subject-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="form-subject">
+                <input type="hidden" id="field-subject-id">
+                <div class="form-group">
+                    <label for="field-subject-name" class="form-label">Subject Name</label>
+                    <input type="text" id="field-subject-name" class="form-input" placeholder="e.g. Computer Networks, Physics III" required>
+                </div>
+                
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="field-subject-target" class="form-label">Target Attendance (%)</label>
+                        <input type="number" id="field-subject-target" class="form-input" min="0" max="100" value="75" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="field-subject-code" class="form-label">Subject Code (Optional)</label>
+                        <input type="text" id="field-subject-code" class="form-input" placeholder="e.g. CS-402">
+                    </div>
+                </div>
+
+                <div class="form-row-2" id="initial-counts-row">
+                    <div class="form-group">
+                        <label for="field-subject-present" class="form-label">Initial Attended (Present)</label>
+                        <input type="number" id="field-subject-present" class="form-input" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="field-subject-absent" class="form-label">Initial Missed (Absent)</label>
+                        <input type="number" id="field-subject-absent" class="form-input" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="btn-cancel-subject">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Subject</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick Attendance Log Modal -->
+    <div class="modal-overlay" id="modal-quick-log">
+        <div class="modal-content glass-card modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">Manual Log Entry</h3>
+                <button class="modal-close-btn" id="modal-quick-log-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="form-quick-log">
+                <div class="form-group">
+                    <label for="log-select-subject" class="form-label">Subject</label>
+                    <select id="log-select-subject" class="form-select" required>
+                        <!-- Options populated via JS -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="log-date" class="form-label">Date</label>
+                    <input type="date" id="log-date" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="log-status" value="present" checked>
+                            <span class="radio-custom present-check">Present</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="log-status" value="absent">
+                            <span class="radio-custom absent-check">Absent</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" id="btn-cancel-quick-log">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Log Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Dialog / Confirmation Modal -->
+    <div class="modal-overlay" id="modal-confirm">
+        <div class="modal-content glass-card modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirm-title">Are you sure?</h3>
+                <button class="modal-close-btn" id="modal-confirm-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" id="btn-confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="btn-confirm-ok">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Quick Log Action Button -->
+    <button class="floating-action-btn" id="floating-log-btn" title="Quick log class">
+        <i data-lucide="calendar-plus"></i>
+    </button>
+
+    <!-- Custom Toast Notifications Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Main Logic JS -->
+    <script src="app.js"></script>
+</body>
+</html>
